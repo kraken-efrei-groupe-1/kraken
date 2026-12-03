@@ -1,0 +1,32 @@
+name: Validate Kraken platform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-platform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Vérifier scripts et schéma
+        run: |
+          python -m compileall -q scripts
+          python -m json.tool schema/kraken.schema.json > /dev/null
+          python -m pip install -q pyyaml==6.0.3 jsonschema==4.25.1
+          if python scripts/detect.py .; then
+            echo 'La plateforme a été détectée comme un dépôt de job' >&2
+            exit 1
+          fi
+      - name: Construire les trois images de base sans contexte
+        run: |
+          for type in python dbt notebook; do
+            docker build -q -t "kraken-${type}-check" - < "images/${type}/Dockerfile.base"
+          done
