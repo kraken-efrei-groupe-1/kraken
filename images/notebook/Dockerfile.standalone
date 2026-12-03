@@ -1,0 +1,10 @@
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
+RUN pip install --no-cache-dir papermill==2.6.0 ipykernel \
+    && useradd --create-home --uid 1000 job
+COPY . .
+RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi \
+    && chown -R job:job /app
+USER job
+CMD ["papermill", "main.ipynb", "/tmp/executed.ipynb", "-k", "python3"]
